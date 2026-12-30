@@ -19,10 +19,10 @@ jobs:
       - name: Check if Flutter source files are ready
         id: check_files
         run: |
-          if [ -f "nox_lens/lib/main.dart" ] && [ -f "nox_lens/pubspec.yaml" ]; then
+          if [ -f "lib/main.dart" ] && [ -f "pubspec.yaml" ]; then
             echo "ready=true" >> "$GITHUB_OUTPUT"
           else
-            echo "Waiting for nox_lens/lib/main.dart — skipping build for now."
+            echo "Waiting for lib/main.dart — skipping build for now."
             echo "ready=false" >> "$GITHUB_OUTPUT"
           fi
 
@@ -42,7 +42,6 @@ jobs:
 
       - name: Generate missing Android files safely
         if: steps.check_files.outputs.ready == 'true'
-        working-directory: nox_lens
         run: |
           mkdir -p /tmp/nox_scaffold
           flutter create --platforms=android --org com.noxlens --project-name nox_lens /tmp/nox_scaffold/nox_lens
@@ -51,12 +50,10 @@ jobs:
 
       - name: Get Flutter packages
         if: steps.check_files.outputs.ready == 'true'
-        working-directory: nox_lens
         run: flutter pub get
 
       - name: Build Release APK
         if: steps.check_files.outputs.ready == 'true'
-        working-directory: nox_lens
         run: flutter build apk --release
 
       - name: Upload Nox Lens APK
@@ -64,5 +61,5 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: Nox-Lens-Release-APK
-          path: nox_lens/build/app/outputs/flutter-apk/app-release.apk
+          path: build/app/outputs/flutter-apk/app-release.apk
           if-no-files-found: error
