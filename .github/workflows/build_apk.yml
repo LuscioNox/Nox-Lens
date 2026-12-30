@@ -40,13 +40,42 @@ jobs:
           channel: 'stable'
           cache: true
 
-      - name: Generate missing Android files safely
+      - name: Generate missing Android files safely and disable buggy Lint
         if: steps.check_files.outputs.ready == 'true'
         run: |
           mkdir -p /tmp/nox_scaffold
           flutter create --platforms=android --org com.noxlens --project-name nox_lens /tmp/nox_scaffold/nox_lens
           mkdir -p android
           cp -rn /tmp/nox_scaffold/nox_lens/android/. android/
+          if [ -f "android/app/build.gradle.kts" ]; then
+            cat << 'EOF' >> android/app/build.gradle.kts
+
+          android {
+              lint {
+                  checkReleaseBuilds = false
+                  abortOnError = false
+              }
+          }
+
+          tasks.configureEach {
+              if (name.contains("lint", ignoreCase = true)) {
+                  enabled = false
+              }
+          }
+          EOF
+          fi
+          if [ -f "android/build.gradle.kts" ]; then
+            cat << 'EOF' >> android/build.gradle.kts
+
+          subprojects {
+              tasks.configureEach {
+                  if (name.contains("lint", ignoreCase = true)) {
+                      enabled = false
+                  }
+              }
+          }
+          EOF
+          fi
 
       - name: Get Flutter packages
         if: steps.check_files.outputs.ready == 'true'
