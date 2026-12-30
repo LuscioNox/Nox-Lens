@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'screens/home_screen.dart';
 
 void main() {
@@ -25,7 +24,6 @@ class NoxLensApp extends StatelessWidget {
       debugShowCheckedModeBanner: false,
       theme: baseTheme.copyWith(
         scaffoldBackgroundColor: const Color(0xFF070B14),
-        textTheme: GoogleFonts.plusJakartaSansTextTheme(baseTheme.textTheme),
         colorScheme: const ColorScheme.dark(
           primary: Color(0xFF6366F1),
           secondary: Color(0xFF06B6D4),
