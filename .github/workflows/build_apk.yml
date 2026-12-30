@@ -1,0 +1,68 @@
+name: Build Nox Lens APK
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+jobs:
+  build-apk:
+    name: Build Android Release APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Check if Flutter source files are ready
+        id: check_files
+        run: |
+          if [ -f "nox_lens/lib/main.dart" ] && [ -f "nox_lens/pubspec.yaml" ]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "Waiting for nox_lens/lib/main.dart — skipping build for now."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Setup Java 17
+        if: steps.check_files.outputs.ready == 'true'
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Setup Flutter
+        if: steps.check_files.outputs.ready == 'true'
+        uses: subosito/flutter-action@v2
+        with:
+          channel: 'stable'
+          cache: true
+
+      - name: Generate missing Android files safely
+        if: steps.check_files.outputs.ready == 'true'
+        working-directory: nox_lens
+        run: |
+          mkdir -p /tmp/nox_scaffold
+          flutter create --platforms=android --org com.noxlens --project-name nox_lens /tmp/nox_scaffold/nox_lens
+          mkdir -p android
+          cp -rn /tmp/nox_scaffold/nox_lens/android/. android/
+
+      - name: Get Flutter packages
+        if: steps.check_files.outputs.ready == 'true'
+        working-directory: nox_lens
+        run: flutter pub get
+
+      - name: Build Release APK
+        if: steps.check_files.outputs.ready == 'true'
+        working-directory: nox_lens
+        run: flutter build apk --release
+
+      - name: Upload Nox Lens APK
+        if: steps.check_files.outputs.ready == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: Nox-Lens-Release-APK
+          path: nox_lens/build/app/outputs/flutter-apk/app-release.apk
+          if-no-files-found: error
