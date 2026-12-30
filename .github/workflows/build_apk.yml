@@ -40,13 +40,17 @@ jobs:
           channel: 'stable'
           cache: true
 
-      - name: Generate missing Android files safely and disable buggy Lint
+      - name: Generate missing Android files safely and configure ML Kit & R8
         if: steps.check_files.outputs.ready == 'true'
         run: |
           mkdir -p /tmp/nox_scaffold
           flutter create --platforms=android --org com.noxlens --project-name nox_lens /tmp/nox_scaffold/nox_lens
           mkdir -p android
           cp -rn /tmp/nox_scaffold/nox_lens/android/. android/
+          cat << 'EOF' > android/app/proguard-rules.pro
+          -dontwarn com.google.mlkit.vision.text.**
+          -keep class com.google.mlkit.vision.text.** { *; }
+          EOF
           if [ -f "android/app/build.gradle.kts" ]; then
             cat << 'EOF' >> android/app/build.gradle.kts
 
@@ -55,6 +59,20 @@ jobs:
                   checkReleaseBuilds = false
                   abortOnError = false
               }
+              buildTypes {
+                  getByName("release") {
+                      isMinifyEnabled = false
+                      isShrinkResources = false
+                      proguardFiles(
+                          getDefaultProguardFile("proguard-android-optimize.txt"),
+                          "proguard-rules.pro"
+                      )
+                  }
+              }
+          }
+
+          dependencies {
+              implementation("com.google.mlkit:text-recognition-devanagari:16.0.1")
           }
 
           tasks.configureEach {
